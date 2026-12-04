@@ -1,0 +1,77 @@
+name: CI — Quality, Tests, Agent Evals, Docker & IaC
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-tests-evals:
+    name: Lint, Typecheck, Tests & Agent Eval Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.6.14"
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Lint with Ruff
+        run: uv run ruff check focus_agent app tests
+
+      - name: Typecheck with Mypy
+        run: uv run mypy focus_agent app
+
+      - name: Run Unit & Integration Tests
+        run: uv run pytest -v
+
+      - name: Run Golden Agent Evaluation Gate
+        run: uv run python -m tests.eval.run_evals
+
+  docker-and-terraform:
+    name: Container Build & Terraform Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Docker image builds cleanly
+        run: docker build --progress=plain -t focuspulse-adk:ci .
+
+      - name: Smoke-test container /health endpoint
+        run: |
+          docker run -d --name focuspulse-ci -p 8080:8080 focuspulse-adk:ci
+          trap "docker rm -f focuspulse-ci" EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8080/health; then
+              echo ""
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs focuspulse-ci
+          exit 1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Terraform Format & Validate
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate

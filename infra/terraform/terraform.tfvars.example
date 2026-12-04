@@ -1,0 +1,7 @@
+project_id      = "your-gcp-project-id"
+region          = "us-central1"
+service_name    = "focuspulse-adk"
+container_image = "us-central1-docker.pkg.dev/your-gcp-project-id/focuspulse-repo/focuspulse-adk:latest"
+use_vertex_ai   = true
+min_instances   = 0
+max_instances   = 3

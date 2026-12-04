@@ -1,0 +1,27 @@
+services:
+  focuspulse:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - FOCUS_OFFLINE_FALLBACK=true
+      - FOCUS_DATA_DIR=/app/data
+      - OTEL_SERVICE_NAME=focuspulse-adk
+      - OTEL_EXPORTER=otlp
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+    volumes:
+      - focuspulse_data:/app/data
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    ports:
+      - "16686:16686" # Jaeger Trace Explorer UI
+      - "4318:4318"   # OTLP HTTP receiver
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+
+volumes:
+  focuspulse_data:

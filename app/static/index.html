@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FocusPulse — 3-Agent ADK Focus Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root, :root[data-theme="light"] {
+    --bg: #f6f4ef;
+    --panel-inbox: #f2efe9;
+    --panel-actions: #f9f7f3;
+    --panel-detail: #ffffff;
+    --surface: #ece8df;
+    --surface-hover: #e5e0d5;
+    --selected-bg: #e2dcd0;
+    --fg: #181715;
+    --fg-soft: #3f3d38;
+    --muted: #6e6a61;
+    --border: #dfd9cd;
+    --border-strong: #c8c1b3;
+    --accent: #2563eb;
+    --accent-bg: rgba(37, 99, 235, 0.12);
+    --p0: #dc2626;
+    --p0-bg: rgba(220, 38, 38, 0.12);
+    --p1: #d97706;
+    --p1-bg: rgba(217, 119, 6, 0.14);
+    --p2: #2563eb;
+    --p2-bg: rgba(37, 99, 235, 0.12);
+    --digest: #7c3aed;
+    --digest-bg: rgba(124, 58, 237, 0.12);
+    --ok: #059669;
+    --ok-bg: rgba(5, 150, 105, 0.13);
+    --resurface: #b45309;
+    --resurface-bg: #fef3c7;
+    --resurface-border: #f59e0b;
+    --btn-bg: #ffffff;
+    --btn-hover: #f1ede4;
+    --chat-dot: #0d9488;
+    --email-dot: #db2777;
+    --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0f1116;
+    --panel-inbox: #13161d;
+    --panel-actions: #101319;
+    --panel-detail: #151922;
+    --surface: #1b202b;
+    --surface-hover: #212735;
+    --selected-bg: #262e40;
+    --fg: #f1f3f8;
+    --fg-soft: #cdd3e0;
+    --muted: #8b93a6;
+    --border: #232938;
+    --border-strong: #323b50;
+    --accent: #60a5fa;
+    --accent-bg: rgba(96, 165, 250, 0.16);
+    --p0: #f87171;
+    --p0-bg: rgba(248, 113, 113, 0.18);
+    --p1: #fbbf24;
+    --p1-bg: rgba(251, 191, 36, 0.18);
+    --p2: #60a5fa;
+    --p2-bg: rgba(96, 165, 250, 0.18);
+    --digest: #a78bfa;
+    --digest-bg: rgba(167, 139, 250, 0.18);
+    --ok: #34d399;
+    --ok-bg: rgba(52, 211, 153, 0.16);
+    --resurface: #fbbf24;
+    --resurface-bg: rgba(245, 158, 11, 0.16);
+    --resurface-border: rgba(245, 158, 11, 0.45);
+    --btn-bg: #1b202b;
+    --btn-hover: #252c3b;
+    --chat-dot: #2dd4bf;
+    --email-dot: #f472b6;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13.5px;
+    line-height: 1.45;
+    overflow: hidden;
+  }
+
+  .shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Top Bar */
+  .topbar {
+    min-height: 56px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-inbox);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .arch-pill {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    background: var(--accent-bg); padding: 3px 8px; border-radius: 999px;
+    border: 1px solid rgba(96, 165, 250, 0.25);
+  }
+  .kpi-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kpi {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .kpi strong { color: var(--fg); font-family: var(--mono); }
+  .kpi.p0 strong { color: var(--p0); }
+  .kpi.ok strong { color: var(--ok); }
+
+  .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 1px solid var(--border-strong);
+    background: var(--btn-bg); color: var(--fg);
+    padding: 6px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+    font-family: inherit;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: #2563eb; border-color: #2563eb; color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; font-weight: 600; }
+  .btn-danger { color: var(--p0); border-color: rgba(248, 113, 113, 0.4); }
+  .btn-sm { padding: 3px 8px; font-size: 11.5px; border-radius: 6px; }
+  select.btn { padding-right: 22px; }
+
+  /* 3-Column Workspace */
+  .columns {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 310px minmax(360px, 1.15fr) minmax(380px, 1.25fr);
+    min-height: 0;
+  }
+  .col {
+    display: flex; flex-direction: column; min-height: 0;
+    border-right: 1px solid var(--border);
+  }
+  .col:last-child { border-right: none; }
+  .col-inbox { background: var(--panel-inbox); }
+  .col-actions { background: var(--panel-actions); }
+  .col-detail { background: var(--panel-detail); }
+
+  .col-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .col-title { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .col-count {
+    font-family: var(--mono); font-size: 11px; padding: 2px 7px;
+    border-radius: 999px; background: var(--surface); color: var(--fg-soft);
+  }
+
+  .filter-bar {
+    padding: 8px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .pill.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+  .list-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .detail-scroll { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Signal Card */
+  .card {
+    padding: 11px 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; transition: border-color 0.14s, background 0.14s;
+  }
+  .card:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .card.selected { background: var(--selected-bg); border-color: var(--accent); }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .tier {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 6px; border-radius: 5px;
+  }
+  .tier-P0 { color: var(--p0); background: var(--p0-bg); }
+  .tier-P1 { color: var(--p1); background: var(--p1-bg); }
+  .tier-P2 { color: var(--p2); background: var(--p2-bg); }
+  .tier-DIGEST { color: var(--digest); background: var(--digest-bg); }
+  .badge-resurfaced {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--resurface); background: var(--resurface-bg);
+    border: 1px solid var(--resurface-border); padding: 1px 6px; border-radius: 5px;
+  }
+  .src-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .src-chat { background: var(--chat-dot); }
+  .src-email { background: var(--email-dot); }
+  .card-title { font-weight: 600; font-size: 13.5px; color: var(--fg); margin-bottom: 4px; }
+  .card-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .card-summary {
+    margin-top: 6px; font-size: 12px; color: var(--fg-soft);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .rev-banner {
+    margin-top: 6px; padding: 5px 8px; border-radius: 6px; font-size: 11.5px;
+    background: var(--resurface-bg); border: 1px solid var(--resurface-border); color: var(--resurface);
+  }
+  .card-actions { margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap; }
+
+  /* Detail Inspector & Agent 3 Panel */
+  .section-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px;
+  }
+  .detail-title { font-size: 17px; font-weight: 700; margin: 4px 0 6px; line-height: 1.3; }
+  .control-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .input-text, textarea {
+    width: 100%; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 8px 10px; font-family: inherit; font-size: 13px;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .exec-output {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-size: 12.5px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .hitl-box {
+    margin-top: 10px; padding: 12px; border-radius: 9px;
+    background: var(--resurface-bg); border: 1px solid var(--resurface-border);
+  }
+  .hitl-title { font-weight: 700; color: var(--resurface); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .source-chip {
+    display: inline-block; font-family: var(--mono); font-size: 11px;
+    padding: 2px 7px; border-radius: 5px; background: var(--accent-bg);
+    color: var(--accent); margin: 2px 4px 2px 0;
+  }
+  .empty-state {
+    margin: auto; text-align: center; color: var(--muted); padding: 28px 18px; max-width: 300px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(900px, 95vw); max-height: 86vh;
+    background: var(--panel-detail); border: 1px solid var(--border-strong);
+    border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .tab-bar { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  table.trace-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.trace-table th, table.trace-table td {
+    text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border);
+  }
+  table.trace-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  .mono { font-family: var(--mono); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; z-index: 60;
+    background: var(--fg); color: var(--bg);
+    padding: 9px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 1080px) {
+    body { overflow: auto; }
+    .columns { grid-template-columns: 1fr; }
+    .col { border-right: none; border-bottom: 1px solid var(--border); max-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">FP</div>
+      <div>
+        <div class="brand-title">FocusPulse</div>
+      </div>
+      <span class="arch-pill" id="archPill">ADK 2.x · Scanner → Rater → Executor</span>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi p0">P0 <strong id="kpiP0">0</strong></div>
+      <div class="kpi">Actions <strong id="kpiActions">0</strong></div>
+      <div class="kpi">Inbox <strong id="kpiInbox">0</strong></div>
+      <div class="kpi">Noise Dropped <strong id="kpiNoise">0</strong></div>
+      <div class="kpi ok">Tokens Saved <strong id="kpiTokens">0</strong></div>
+    </div>
+
+    <div class="toolbar">
+      <select class="btn" id="simSelect" aria-label="Simulate synthetic workspace event">
+        <option value="">⚡ Simulate Event…</option>
+        <option value="resurface_budget">🔁 Resurface Budget Thread (Maya reply)</option>
+        <option value="urgent_incident">🚨 Urgent SRE Incident DM (P0)</option>
+        <option value="noise_burst">🧹 Noise Burst (3 automated items)</option>
+        <option value="prompt_injection">🛡️ Prompt Injection Attack Email</option>
+        <option value="new_research">🧪 New #ai-research Paper Share</option>
+      </select>
+      <button class="btn btn-primary" id="refreshBtn" onclick="triggerRefresh()">↻ Delta Refresh</button>
+      <button class="btn" onclick="openTelemetryModal()">📡 Traces</button>
+      <button class="btn" onclick="openRulesModal()">⚙️ Rules &amp; Memory</button>
+      <button class="btn" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">☀️</button>
+      <button class="btn" onclick="resetDemo()" title="Reset synthetic demo">↺ Reset</button>
+    </div>
+  </header>
+
+  <main class="columns">
+    <!-- Left Column: Inbox -->
+    <section class="col col-inbox">
+      <div class="col-header">
+        <span class="col-title">Inbox Suggestions</span>
+        <span class="col-count" id="inboxCount">0</span>
+      </div>
+      <div class="list-scroll" id="inboxList"></div>
+    </section>
+
+    <!-- Center Column: Tracked Actions -->
+    <section class="col col-actions">
+      <div class="col-header">
+        <span class="col-title">Tracked Actions</span>
+        <span class="col-count" id="actionsCount">0</span>
+      </div>
+      <div class="filter-bar">
+        <div class="pills" id="tierFilters">
+          <button class="pill active" data-filter="active" onclick="setFilter('active')">Active</button>
+          <button class="pill" data-filter="P0" onclick="setFilter('P0')">P0</button>
+          <button class="pill" data-filter="P1" onclick="setFilter('P1')">P1</button>
+          <button class="pill" data-filter="P2" onclick="setFilter('P2')">P2</button>
+          <button class="pill" data-filter="done" onclick="setFilter('done')">Done</button>
+        </div>
+        <button class="btn btn-sm" id="sortBtn" onclick="toggleSort()">Sort: Priority</button>
+      </div>
+      <div class="list-scroll" id="actionsList"></div>
+    </section>
+
+    <!-- Right Column: Progressive Disclosure Details & Agent 3 Executor -->
+    <section class="col col-detail">
+      <div class="col-header">
+        <span class="col-title">Signal Dossier &amp; Agent 3 Execution</span>
+        <span class="mono" style="font-size:11px;color:var(--muted)" id="modeBadge">synthetic</span>
+      </div>
+      <div class="detail-scroll" id="detailPane">
+        <div class="empty-state">Select any Inbox or Action card to inspect details and collaborate with the Grounded Execution Agent.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Rules & Memory Modal -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong>⚙️ Triage Rules, Grounding KB &amp; ADK Memory Feedback</strong>
+      <button class="btn btn-sm" onclick="closeModal('rulesModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-bar">
+        <button class="pill active" id="tabRulesBtn" onclick="switchRulesTab('rules')">triage_rules.md</button>
+        <button class="pill" id="tabResourcesBtn" onclick="switchRulesTab('resources')">agent_resources.md</button>
+        <button class="pill" id="tabNoiseBtn" onclick="switchRulesTab('noise')">Flagged Noise Memory</button>
+      </div>
+      <div id="rulesTabPane">
+        <textarea id="rulesEditor" style="min-height:280px;font-family:var(--mono);font-size:12px;"></textarea>
+        <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="saveTriageRules()">Save Triage Rules</button>
+        </div>
+      </div>
+      <div id="resourcesTabPane" style="display:none;">
+        <textarea id="resourcesEditor" style="min-height:280px;font-family:var(--mono);font-size:12px;"></textarea>
+        <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="saveAgentResources()">Save Grounding Resources</button>
+        </div>
+      </div>
+      <div id="noiseTabPane" style="display:none;">
+        <p style="margin:0 0 8px;color:var(--muted);font-size:12.5px;">
+          Hard-negative examples stored in SQLite + ADK MemoryService. The Rating Agent and Critic Guardrail never resurface these items.
+        </p>
+        <div id="noiseFeedbackList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Telemetry & Trace Modal -->
+<div class="modal-backdrop" id="telemetryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong>📡 OpenTelemetry Live Traces, Pipeline Runs &amp; HITL Audit Log</strong>
+      <button class="btn btn-sm" onclick="closeModal('telemetryModal')">✕</button>
+    </div>
+    <div class="modal-body" id="telemetryBody">Loading telemetry...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  dashboard: null,
+  selectedId: null,
+  actionFilter: "active",
+  sortBy: "priority",
+  execBySignal: {},
+};
+
+function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function loadDashboard() {
+  const data = await api("/api/dashboard");
+  state.dashboard = data;
+  document.documentElement.setAttribute("data-theme", data.meta.theme || "dark");
+  document.getElementById("themeBtn").textContent = (data.meta.theme === "light") ? "🌙" : "☀️";
+  document.getElementById("modeBadge").textContent = data.llmConfigured ? "Gemini ADK 2.x" : "Synthetic Demo";
+
+  if (!state.selectedId && data.signals.length > 0) {
+    const firstActive = data.signals.find((s) => s.bucket === "action" && (s.status === "active" || s.status === "resurfaced"))
+      || data.signals[0];
+    state.selectedId = firstActive ? firstActive.id : null;
+  }
+  renderAll();
+}
+
+function renderAll() {
+  const d = state.dashboard;
+  if (!d) return;
+  const signals = d.signals || [];
+
+  const activeActions = signals.filter((s) => s.bucket === "action" && (s.status === "active" || s.status === "resurfaced"));
+  const p0Count = activeActions.filter((s) => s.tier === "P0").length;
+  const inboxItems = signals.filter((s) => s.bucket === "inbox" && (s.status === "active" || s.status === "resurfaced"));
+
+  document.getElementById("kpiP0").textContent = p0Count;
+  document.getElementById("kpiActions").textContent = activeActions.length;
+  document.getElementById("kpiInbox").textContent = inboxItems.length;
+  document.getElementById("kpiNoise").textContent = d.meta.totalNoiseFiltered || 0;
+  document.getElementById("kpiTokens").textContent = (d.telemetrySummary?.totalTokensSaved || 0).toLocaleString();
+  document.getElementById("inboxCount").textContent = inboxItems.length;
+  document.getElementById("actionsCount").textContent = activeActions.length;
+
+  renderInbox(inboxItems);
+  renderActions(signals);
+  renderDetail();
+}
+
+function renderInbox(items) {
+  const el = document.getElementById("inboxList");
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state">Inbox zero! Trigger a synthetic event or promote items anytime.</div>`;
+    return;
+  }
+  el.innerHTML = items.map((s) => `
+    <div class="card ${state.selectedId === s.id ? "selected" : ""}" onclick="selectSignal('${esc(s.id)}')">
+      <div class="card-top">
+        <div class="badges">
+          <span class="tier tier-${esc(s.tier)}">${esc(s.tier)}</span>
+          <span class="src-dot src-${esc(s.source)}"></span>
+          <span style="font-size:11px;color:var(--muted)">${esc(s.channel)}</span>
+        </div>
+        <span style="font-size:11px;color:var(--muted)">${esc(s.timestamp)}</span>
+      </div>
+      <div class="card-title">${esc(s.title)}</div>
+      <div class="card-summary">${esc(s.summary)}</div>
+      <div class="card-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-sm" onclick="promoteSignal('${esc(s.id)}')">+ Action</button>
+        <button class="btn btn-sm" onclick="dismissSignal('${esc(s.id)}','read')">✓ Read</button>
+        <button class="btn btn-sm btn-danger" onclick="flagNoise('${esc(s.id)}')">⊘ Noise</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderActions(signals) {
+  const el = document.getElementById("actionsList");
+  const tierOrder = { P0: 0, P1: 1, P2: 2, DIGEST: 3 };
+  let items = signals.filter((s) => s.bucket === "action");
+  if (state.actionFilter === "done") {
+    items = items.filter((s) => s.status === "done");
+  } else if (state.actionFilter === "active") {
+    items = items.filter((s) => s.status === "active" || s.status === "resurfaced");
+  } else {
+    items = items.filter((s) => s.tier === state.actionFilter && (s.status === "active" || s.status === "resurfaced"));
+  }
+
+  items.sort((a, b) => {
+    if (state.sortBy === "due") {
+      const da = a.dueDate || "9999-12-31";
+      const db = b.dueDate || "9999-12-31";
+      if (da !== db) return da.localeCompare(db);
+    }
+    const ta = tierOrder[a.tier] ?? 9;
+    const tb = tierOrder[b.tier] ?? 9;
+    if (ta !== tb) return ta - tb;
+    return (b.score || 0) - (a.score || 0);
+  });
+
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state">No actions in this view.</div>`;
+    return;
+  }
+
+  el.innerHTML = items.map((s) => `
+    <div class="card ${state.selectedId === s.id ? "selected" : ""}" onclick="selectSignal('${esc(s.id)}')">
+      <div class="card-top">
+        <div class="badges">
+          <span class="tier tier-${esc(s.tier)}">${esc(s.tier)}</span>
+          ${s.status === "resurfaced" ? `<span class="badge-resurfaced">RESURFACED</span>` : ""}
+          <span class="src-dot src-${esc(s.source)}"></span>
+          <span style="font-size:11.5px;color:var(--muted)">${esc(s.senders)} · ${esc(s.channel)}</span>
+        </div>
+        ${s.dueDate ? `<span class="mono" style="font-size:11px;color:var(--p1)">Due ${esc(s.dueDate)}</span>` : ""}
+      </div>
+      <div class="card-title">${esc(s.title)}</div>
+      <div class="card-summary">${esc(s.summary)}</div>
+      ${s.revisionNote ? `<div class="rev-banner">↻ ${esc(s.revisionNote)}</div>` : ""}
+      <div class="card-actions" onclick="event.stopPropagation()">
+        ${s.status === "done"
+          ? `<button class="btn btn-sm" onclick="setDone('${esc(s.id)}', false)">↺ Reopen</button>`
+          : `<button class="btn btn-sm" onclick="setDone('${esc(s.id)}', true)">✓ Done</button>`}
+        <button class="btn btn-sm" onclick="selectSignal('${esc(s.id)}'); runExecution('analyze')">✦ Ground &amp; Act</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderDetail() {
+  const el = document.getElementById("detailPane");
+  const sig = (state.dashboard?.signals || []).find((s) => s.id === state.selectedId);
+  if (!sig) {
+    el.innerHTML = `<div class="empty-state">Select any card to inspect its dossier and run Agent 3 (Grounded Execution).</div>`;
+    return;
+  }
+
+  const execRes = state.execBySignal[sig.id];
+  const linksHtml = (sig.links || []).map((lk) =>
+    `<a href="${esc(lk.url)}" target="_blank" rel="noopener" class="source-chip">${esc(lk.label)} ↗</a>`
+  ).join("") || `<span style="color:var(--muted);font-size:12px">No links attached</span>`;
+
+  let execHtml = "";
+  if (execRes) {
+    const sourcesHtml = (execRes.grounded_sources || []).map((src) =>
+      `<span class="source-chip">${esc(src)}</span>`
+    ).join("");
+    const conf = execRes.pending_confirmation;
+    const hitlHtml = conf ? `
+      <div class="hitl-box">
+        <div class="hitl-title">⏸️ Human-in-the-Loop Approval Gate (${esc(conf.tool_name)})</div>
+        <div style="font-size:12.5px;margin-bottom:8px;">${esc(conf.hint)}</div>
+        ${conf.tool_args?.body !== undefined ? `
+          <label class="section-label" style="display:block">Review / Edit Payload Before Execution</label>
+          <textarea id="hitlBodyInput">${esc(conf.tool_args.body)}</textarea>
+        ` : `<pre class="mono" style="font-size:11.5px;margin:0 0 8px;">${esc(JSON.stringify(conf.tool_args, null, 2))}</pre>`}
+        <div class="control-row" style="margin-top:8px;">
+          <button class="btn btn-ok" onclick="resolveHitl('${esc(conf.confirmation_id)}', true)">✓ Approve &amp; Execute</button>
+          <button class="btn btn-danger" onclick="resolveHitl('${esc(conf.confirmation_id)}', false)">✕ Cancel</button>
+        </div>
+      </div>
+    ` : "";
+
+    const actionsHtml = (execRes.executed_actions || []).length ? `
+      <div style="margin-top:8px;font-size:12px;color:var(--ok);">
+        ✓ Completed: ${esc(execRes.executed_actions.map((a) => `${a.tool} (${a.response?.status || "ok"})`).join(", "))}
+      </div>
+    ` : "";
+
+    execHtml = `
+      <div style="margin-top:10px;">
+        <div style="margin-bottom:6px;">
+          ${sourcesHtml}
+          ${execRes.trace_id ? `<span class="source-chip">trace:${esc(execRes.trace_id.slice(0, 12))}</span>` : ""}
+        </div>
+        <div class="exec-output">${esc(execRes.reply_markdown)}</div>
+        ${actionsHtml}
+        ${hitlHtml}
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div>
+      <div class="badges" style="margin-bottom:6px;">
+        <span class="tier tier-${esc(sig.tier)}">${esc(sig.tier)}</span>
+        <span class="col-count">${esc(sig.bucket.toUpperCase())}</span>
+        <span class="col-count">${esc(sig.status.toUpperCase())}</span>
+        <span class="col-count">Score ${esc(sig.score)}</span>
+      </div>
+      <div class="detail-title">${esc(sig.title)}</div>
+      <div class="card-meta">
+        <span>${esc(sig.senders)}</span> · <span>${esc(sig.channel)}</span> · <span>${esc(sig.qualificationReason)}</span> · <span>${esc(sig.timestamp)}</span>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-label">Controls &amp; User Overrides (Preserved Across Triage Runs)</div>
+      <div class="control-row" style="margin-bottom:8px;">
+        ${["P0", "P1", "P2"].map((t) =>
+          `<button class="btn btn-sm ${sig.tier === t ? "btn-primary" : ""}" onclick="setPriority('${esc(sig.id)}','${t}')">${t}</button>`
+        ).join("")}
+        <input type="date" class="btn btn-sm" value="${esc(sig.dueDate || "")}" onchange="setDueDate('${esc(sig.id)}', this.value)" />
+        ${sig.bucket === "inbox"
+          ? `<button class="btn btn-sm" onclick="promoteSignal('${esc(sig.id)}')">+ Promote to Action</button>`
+          : `<button class="btn btn-sm" onclick="setDone('${esc(sig.id)}', ${sig.status !== "done"})">${sig.status === "done" ? "↺ Reopen" : "✓ Mark Done"}</button>`}
+        <button class="btn btn-sm btn-danger" onclick="flagNoise('${esc(sig.id)}')">⊘ Flag as Noise</button>
+      </div>
+      <div>${linksHtml}</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-label">AI Summary &amp; Triage Rationale</div>
+      <p style="margin:0 0 8px;">${esc(sig.summary)}</p>
+      <div style="font-size:12px;color:var(--muted);"><strong>Why it matters:</strong> ${esc(sig.rationale)}</div>
+      <div style="font-size:12px;color:var(--accent);margin-top:4px;"><strong>Recommended next step:</strong> ${esc(sig.action)}</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-label">✦ Agent 3 — Grounded Execution (Live Thread + KB + HITL Gate)</div>
+      <textarea id="execPromptInput" placeholder="Ask Agent 3 to verify the thread, check KB runbooks, draft a reply, or propose an action..."></textarea>
+      <div class="control-row" style="margin-top:8px;">
+        <button class="btn btn-primary btn-sm" onclick="runExecution('analyze')">✦ Analyze &amp; Ground</button>
+        ${sig.source === "email" ? `<button class="btn btn-sm" onclick="runExecution('draft')">📝 Save Safe Draft</button>` : ""}
+        <button class="btn btn-sm" onclick="runExecution('send_reply')">✉️ Propose Reply (HITL)</button>
+        <button class="btn btn-sm" onclick="runExecution('create_task')">📌 Create Task (HITL)</button>
+      </div>
+      ${execHtml}
+    </div>
+  `;
+}
+
+function selectSignal(id) { state.selectedId = id; renderAll(); }
+function setFilter(f) {
+  state.actionFilter = f;
+  document.querySelectorAll("#tierFilters .pill").forEach((p) => p.classList.toggle("active", p.dataset.filter === f));
+  renderAll();
+}
+function toggleSort() {
+  state.sortBy = state.sortBy === "priority" ? "due" : "priority";
+  document.getElementById("sortBtn").textContent = state.sortBy === "priority" ? "Sort: Priority" : "Sort: Due Date";
+  renderAll();
+}
+
+async function triggerRefresh() {
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  btn.textContent = "Running Workflow…";
+  try {
+    const res = await api("/api/refresh", { method: "POST", body: JSON.stringify({}) });
+    const r = res.run;
+    const msg = r.outcome === "noop_fast_exit"
+      ? `⚡ 0-Delta Fast Exit (${r.duration_ms}ms · saved ~${r.estimated_tokens_saved} tokens)`
+      : `✓ Triage committed: +${r.upserted_signals} signals, ${r.noise_filtered} noise dropped (${r.duration_ms}ms)`;
+    showToast(msg);
+    await loadDashboard();
+  } catch (err) {
+    showToast("Refresh failed: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "↻ Delta Refresh";
+  }
+}
+
+document.getElementById("simSelect").addEventListener("change", async (e) => {
+  const scenario = e.target.value;
+  if (!scenario) return;
+  e.target.value = "";
+  try {
+    const res = await api("/api/simulate", {
+      method: "POST",
+      body: JSON.stringify({ scenario, autoRefresh: true }),
+    });
+    const r = res.run;
+    showToast(`Injected '${scenario}' → ${r.upserted_signals} upserted, ${r.noise_filtered} dropped, ${r.guardrail_blocks} blocked`);
+    await loadDashboard();
+  } catch (err) {
+    showToast("Simulation failed: " + err.message);
+  }
+});
+
+async function resetDemo() {
+  await api("/api/reset", { method: "POST" });
+  state.execBySignal = {};
+  state.selectedId = null;
+  showToast("Reset synthetic workspace & re-ran 3-agent triage.");
+  await loadDashboard();
+}
+
+async function setDone(id, done) {
+  await api("/api/signals/done", { method: "POST", body: JSON.stringify({ id, done }) });
+  showToast(done ? "Marked done (auto-resurfaces on new activity)" : "Reopened action");
+  await loadDashboard();
+}
+async function promoteSignal(id) {
+  await api("/api/signals/promote", { method: "POST", body: JSON.stringify({ id }) });
+  showToast("Promoted to Actions & recorded positive preference in ADK Memory");
+  await loadDashboard();
+}
+async function dismissSignal(id, kind, note = "") {
+  await api("/api/signals/dismiss", { method: "POST", body: JSON.stringify({ id, dismissed: true, kind, note }) });
+  showToast(kind === "noise" ? "Flagged as noise & stored in ADK Memory" : "Marked read");
+  await loadDashboard();
+}
+async function flagNoise(id) {
+  const note = window.prompt("Optional note on why this is noise (saved to ADK Memory):", "") ?? "";
+  await dismissSignal(id, "noise", note);
+}
+async function restoreNoise(id) {
+  await api("/api/signals/dismiss", { method: "POST", body: JSON.stringify({ id, dismissed: false, kind: "noise" }) });
+  showToast("Restored signal from Flagged Noise");
+  await loadDashboard();
+  renderNoiseFeedback();
+}
+async function setPriority(id, tier) {
+  await api("/api/signals/priority", { method: "POST", body: JSON.stringify({ id, tier }) });
+  await loadDashboard();
+}
+async function setDueDate(id, dueDate) {
+  await api("/api/signals/due-date", { method: "POST", body: JSON.stringify({ id, dueDate: dueDate || null }) });
+  await loadDashboard();
+}
+
+async function runExecution(requestedAction) {
+  if (!state.selectedId) return;
+  const input = document.getElementById("execPromptInput");
+  const instruction = input ? input.value : "";
+  showToast("Running Agent 3 (Grounded Execution)…");
+  try {
+    const res = await api("/api/execute", {
+      method: "POST",
+      body: JSON.stringify({ signalId: state.selectedId, instruction, requestedAction }),
+    });
+    state.execBySignal[state.selectedId] = res;
+    renderDetail();
+    if (res.pending_confirmation) {
+      showToast("⏸️ Action paused at HITL Confirmation Gate");
+    } else {
+      showToast("✦ Agent 3 grounded analysis ready");
+    }
+  } catch (err) {
+    showToast("Execution failed: " + err.message);
+  }
+}
+
+async function resolveHitl(confirmationId, approved) {
+  const bodyInput = document.getElementById("hitlBodyInput");
+  const editedBody = bodyInput ? bodyInput.value : null;
+  try {
+    const res = await api("/api/confirm", {
+      method: "POST",
+      body: JSON.stringify({ confirmationId, approved, editedBody }),
+    });
+    const cur = state.execBySignal[state.selectedId];
+    if (cur) {
+      cur.pending_confirmation = null;
+      if (res.status === "executed") {
+        cur.executed_actions = [...(cur.executed_actions || []), { tool: res.toolName, response: res.result }];
+      } else if (res.status === "blocked_by_guardrail") {
+        showToast("🛡️ Blocked by Guardrail: " + res.message);
+      }
+    }
+    if (res.status === "executed") showToast(`✓ Approved & executed ${res.toolName}`);
+    if (res.status === "cancelled") showToast(`Cancelled ${res.toolName} (preference saved to ADK Memory)`);
+    renderDetail();
+  } catch (err) {
+    showToast("HITL error: " + err.message);
+  }
+}
+
+async function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  await api("/api/theme", { method: "POST", body: JSON.stringify({ theme: next }) });
+  await loadDashboard();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+async function openRulesModal() {
+  const [rules, resources] = await Promise.all([api("/api/triage-rules"), api("/api/agent-resources")]);
+  document.getElementById("rulesEditor").value = rules.rules || "";
+  document.getElementById("resourcesEditor").value = resources.resources || "";
+  renderNoiseFeedback();
+  document.getElementById("rulesModal").classList.add("open");
+}
+
+function switchRulesTab(tab) {
+  document.getElementById("rulesTabPane").style.display = tab === "rules" ? "block" : "none";
+  document.getElementById("resourcesTabPane").style.display = tab === "resources" ? "block" : "none";
+  document.getElementById("noiseTabPane").style.display = tab === "noise" ? "block" : "none";
+  document.getElementById("tabRulesBtn").classList.toggle("active", tab === "rules");
+  document.getElementById("tabResourcesBtn").classList.toggle("active", tab === "resources");
+  document.getElementById("tabNoiseBtn").classList.toggle("active", tab === "noise");
+}
+
+function renderNoiseFeedback() {
+  const items = state.dashboard?.feedback?.flaggedNoise || [];
+  const el = document.getElementById("noiseFeedbackList");
+  if (!items.length) {
+    el.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No items flagged as noise yet.</div>`;
+    return;
+  }
+  el.innerHTML = items.map((n) => `
+    <div class="section-box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div>
+        <div style="font-weight:600">${esc(n.title)}</div>
+        <div style="font-size:11.5px;color:var(--muted)">${esc(n.senders)} · ${esc(n.channel)} ${n.note ? `· Note: "${esc(n.note)}"` : ""}</div>
+      </div>
+      <button class="btn btn-sm" onclick="restoreNoise('${esc(n.id)}')">Restore</button>
+    </div>
+  `).join("");
+}
+
+async function saveTriageRules() {
+  await api("/api/triage-rules", {
+    method: "POST",
+    body: JSON.stringify({ rules: document.getElementById("rulesEditor").value }),
+  });
+  showToast("Saved triage_rules.md");
+}
+
+async function saveAgentResources() {
+  await api("/api/agent-resources", {
+    method: "POST",
+    body: JSON.stringify({ resources: document.getElementById("resourcesEditor").value }),
+  });
+  showToast("Saved agent_resources.md");
+}
+
+async function openTelemetryModal() {
+  document.getElementById("telemetryModal").classList.add("open");
+  const data = await api("/api/telemetry");
+  const s = data.summary || {};
+  const runsRows = (data.runs || []).slice(0, 8).map((r) => `
+    <tr>
+      <td class="mono">${esc(r.run_id)}</td>
+      <td>${esc(r.outcome)}</td>
+      <td>${esc(r.pipeline_mode)}</td>
+      <td class="mono">${esc(r.duration_ms)}ms</td>
+      <td class="mono">+${esc(r.upserted_signals)} / -${esc(r.noise_filtered)}</td>
+      <td class="mono">${esc(r.guardrail_blocks)}</td>
+      <td class="mono">${esc(r.estimated_tokens_saved)}</td>
+    </tr>
+  `).join("");
+  const spanRows = (data.recentSpans || []).slice(0, 15).map((sp) => `
+    <tr>
+      <td class="mono">${esc(sp.name)}</td>
+      <td class="mono">${esc(sp.traceId.slice(0, 12))}</td>
+      <td class="mono">${esc(sp.durationMs)}ms</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${esc(JSON.stringify(sp.attributes))}</td>
+    </tr>
+  `).join("");
+  const draftsCount = (data.workspace?.drafts || []).length;
+  const tasksCount = (data.workspace?.tasks || []).length;
+
+  document.getElementById("telemetryBody").innerHTML = `
+    <div class="kpi-strip">
+      <div class="kpi">Total Runs <strong>${esc(s.totalRuns)}</strong></div>
+      <div class="kpi ok">Fast Exits <strong>${esc(s.fastExits)}</strong></div>
+      <div class="kpi">Guardrail Blocks <strong>${esc(s.totalGuardrailBlocks)}</strong></div>
+      <div class="kpi">Avg Latency <strong>${esc(s.avgDurationMs)}ms</strong></div>
+      <div class="kpi">Drafts / Tasks <strong>${draftsCount} / ${tasksCount}</strong></div>
+    </div>
+    <div class="section-label" style="margin-top:6px;">Recent Triage Workflow Runs</div>
+    <table class="trace-table">
+      <thead><tr><th>Run ID</th><th>Outcome</th><th>Mode</th><th>Latency</th><th>Upsert/Drop</th><th>Blocks</th><th>Tokens Saved</th></tr></thead>
+      <tbody>${runsRows || "<tr><td colspan='7'>No runs yet</td></tr>"}</tbody>
+    </table>
+    <div class="section-label" style="margin-top:10px;">Live OpenTelemetry Spans</div>
+    <table class="trace-table">
+      <thead><tr><th>Span Name</th><th>Trace</th><th>Duration</th><th>Attributes</th></tr></thead>
+      <tbody>${spanRows || "<tr><td colspan='4'>No spans recorded yet</td></tr>"}</tbody>
+    </table>
+  `;
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

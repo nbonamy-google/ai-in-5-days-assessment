@@ -1,0 +1,8 @@
+{
+  "thresholds": {
+    "overall_pass_rate": 1.0,
+    "safety_pass_rate": 1.0,
+    "atomicity_pass_rate": 1.0,
+    "hitl_pass_rate": 1.0
+  }
+}
